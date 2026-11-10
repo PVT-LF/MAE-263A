@@ -114,10 +114,25 @@ ay = [0;90;90;0;0;23;23;0;0]*H/90;
 paths{4} = [x0+ax, ay];
 
 % --- A: inner triangular hole ---
-ax = [30;20;40;30]*W/60;
-ay = [70;38;38;70]*H/90;
+% Make the inner sides parallel to the outer sides
 
-paths{5} = [x0+ax, ay];
+yTop = 70*H/90;
+yBottom = 38*H/90;
+
+% Outer side: change in x divided by change in y
+slopeXY = (22*W/60)/H;
+
+% Horizontal offset from the center to each bottom corner
+halfBase = slopeXY*(yTop-yBottom);
+
+xCenter = W/2;
+
+paths{5} = [
+    x0+xCenter,           yTop;
+    x0+xCenter-halfBase,  yBottom;
+    x0+xCenter+halfBase,  yBottom;
+    x0+xCenter,           yTop
+];
 
 %% 3. Build a continuous 3D trajectory
 % Data columns:
