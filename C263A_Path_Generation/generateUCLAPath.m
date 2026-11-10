@@ -25,10 +25,32 @@ vDraw = getParam(p,'drawSpeed',20);
 vTravel = getParam(p,'travelSpeed',40);
 vLift = getParam(p,'liftSpeed',10);
 
-assert(all([W H T gap step lift vDraw vTravel vLift] > 0), ...
-    'All input parameters must be positive.');
+
+%% Validate all input parameters
+values = {W, H, T, gap, step, lift, ...
+          vDraw, vTravel, vLift};
+
+names = {'width', 'height', 'thickness', 'gap', ...
+         'spacing', 'penLift', 'drawSpeed', ...
+         'travelSpeed', 'liftSpeed'};
+
+for k = 1:numel(values)
+    value = values{k};
+
+    assert(isnumeric(value) && isreal(value) && ...
+           isscalar(value) && isfinite(value) && ...
+           value > 0, ...
+           '%s must be a finite positive scalar.', ...
+           names{k});
+end
+
+% Geometric constraints for the current letter U
+assert(H >= W/2, ...
+    'Height must be at least half of width.');
+
 assert(T < min(W/2,H/2), ...
     'Stroke thickness is too large.');
+
 
 %% 2. Generate letter outlines
 paths = cell(5,1);
