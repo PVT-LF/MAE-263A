@@ -20,7 +20,6 @@ gap = getParam(p,'gap',20);
 
 step = getParam(p,'spacing',1);
 lift = getParam(p,'penLift',5);
-
 vDraw = getParam(p,'drawSpeed',20);
 vTravel = getParam(p,'travelSpeed',40);
 vLift = getParam(p,'liftSpeed',10);
@@ -105,34 +104,73 @@ paths{3} = [
     x0     0
 ];
 
-% --- A: outer contour ---
+
+% --- A: outer and inner contours ---
+% All slanted sides use the same slope.
+% Stroke thickness is controlled by T.
+
 x0 = 3*(W+gap);
 
-ax = [0;22;38;60;47;42;18;13;0]*W/60;
-ay = [0;90;90;0;0;23;23;0;0]*H/90;
+% 1. Outer side geometry
+xTopLeft = 22*W/60;
+xTopRight = W-xTopLeft;
 
-paths{4} = [x0+ax, ay];
+% dx/dy of the outer slanted sides
+s = xTopLeft/H;
 
-% --- A: inner triangular hole ---
-% Make the inner sides parallel to the outer sides
+% 2. Perpendicular offset for thickness T
+offset = T*sqrt(1+s^2);
 
-yTop = 70*H/90;
-yBottom = 38*H/90;
+% 3. Horizontal crossbar geometry
+yBarBottom = 23*H/90;
+yHoleBottom = yBarBottom+T;
 
-% Outer side: change in x divided by change in y
-slopeXY = (22*W/60)/H;
+% 4. Inner slanted boundaries of the legs
+xLegBottom = offset;
+xLegAtBar = offset+s*yBarBottom;
 
-% Horizontal offset from the center to each bottom corner
-halfBase = slopeXY*(yTop-yBottom);
+% 5. Inner triangular hole
+yHoleTop = (W/2-offset)/s;
 
-xCenter = W/2;
 
-paths{5} = [
-    x0+xCenter,           yTop;
-    x0+xCenter-halfBase,  yBottom;
-    x0+xCenter+halfBase,  yBottom;
-    x0+xCenter,           yTop
+% Check the top clearance of the inner triangular hole
+topClearance = H - yHoleTop;
+minClearance = 0.6*T;
+
+assert(topClearance >= minClearance, ...
+    'A letter error: Top clearance is less than 0.6 times the stroke thickness.');
+
+assert(yHoleTop > yHoleBottom, ...
+    'Thickness is too large for the A hole.');
+
+assert(xLegAtBar < W/2, ...
+    'Thickness is too large for the A legs.');
+
+xHoleLeft = offset+s*yHoleBottom;
+xHoleRight = W-xHoleLeft;
+
+% 6. A outer contour (including lower legs)
+paths{4} = [
+    x0,                 0;
+    x0+xTopLeft,        H;
+    x0+xTopRight,       H;
+    x0+W,               0;
+    x0+W-xLegBottom,    0;
+    x0+W-xLegAtBar,     yBarBottom;
+    x0+xLegAtBar,       yBarBottom;
+    x0+xLegBottom,      0;
+    x0,                 0
 ];
+
+% 7. A inner triangular hole
+paths{5} = [
+    x0+W/2,            yHoleTop;
+    x0+xHoleLeft,      yHoleBottom;
+    x0+xHoleRight,     yHoleBottom;
+    x0+W/2,            yHoleTop
+];
+
+
 
 %% 3. Build a continuous 3D trajectory
 % Data columns:
