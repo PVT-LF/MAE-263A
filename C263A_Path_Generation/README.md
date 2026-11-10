@@ -58,7 +58,6 @@ Coordinates are defined in a local paper frame:
 ## Current Limitations
 
 - Only UCLA letter outlines are supported.
-- The letter A's inner contour is aligned with the outer slopes, but its stroke thickness is not yet controlled by the thickness parameter.
 - Velocity is piecewise constant.
 - Acceleration and jerk constraints are not implemented.
 - Robot workspace and collision checks are not implemented.
