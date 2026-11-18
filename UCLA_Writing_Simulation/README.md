@@ -10,7 +10,7 @@ cfg.writingYaw = 90;
 makeDeltaUCLAVideo_v4_0("../C263A_Path_Generation/UCLA_path.csv", cfg);
 ```
 
-Set the wall heading to 0, 90, 180, or −90 degrees for +X, +Y, −X, or −Y respectively. The simulator finds a reachable placement and renders the selected flat wall. The CSV is in paper coordinates. X is across the paper, Y is up, and Z is lift off the paper. Lift moves away from the wall along its normal. The writing plane dimensions are scaled for reach and the CSV lift distance is kept in millimeters. The horizontal pen points toward the selected wall and its mount drops below the moving disk.
+Set the wall heading to 0, 90, 180, or −90 degrees for +X, +Y, −X, or −Y respectively. The simulator finds a reachable placement and renders the selected flat wall. The CSV is in paper coordinates. X is across the paper, Y is up, and Z is lift off the paper. Lift moves away from the wall along its normal. The writing plane dimensions are scaled for reach and the CSV lift distance is kept in millimeters. The horizontal pen points toward the selected wall and its mount drops below the moving disk. The video displays XYZ frames for all four motors.
 
 The CSV must contain `x_mm`, `y_mm`, and `z_mm` and include at least one nonzero drawing stroke. Optional `time_s` timestamps must be increasing. Optional `penDown` marks contact, and `contourId` separates strokes. The generator in `C263A_Path_Generation` writes compact timed keyframes. Generate the compact path from that folder so MATLAB resolves the intended `generateUCLAPath.m`. Run `makeDeltaUCLAVideo_v4_0()` to use the built-in v4.0 path instead.
 

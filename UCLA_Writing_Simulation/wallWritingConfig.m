@@ -33,6 +33,7 @@ config.wallMargin = 22;
 
 % Animation settings and output names.
 config.circleResolution = 121;
+config.motorFrameLength = 19; % Length of the frame axes drawn in the video (mm).
 config.upperDiskAlpha = 0.18;
 config.lowerDiskAlpha = 0.25;
 config.fps = 30;

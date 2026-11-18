@@ -126,12 +126,10 @@ homeQ = config.homeQ;
 
 writingYaw = config.writingYaw;
 assert(ismember(writingYaw,[0 90 180 -90]),'Use a wall yaw of 0, 90, 180, or -90 degrees.');
+validateattributes(config.homeYawOffset,{'numeric'},{'scalar','real','finite'});
 homeYaw = writingYaw + config.homeYawOffset;
-while homeYaw > 180
-    homeYaw = homeYaw - 360;
-end
-while homeYaw < -180
-    homeYaw = homeYaw + 360;
+if homeYaw < -180 || homeYaw > 180
+    homeYaw = mod(homeYaw + 180,360) - 180;
 end
 yawDirection = sign(writingYaw-homeYaw);
 wallNormal = [cosd(writingYaw) sind(writingYaw) 0];
@@ -300,8 +298,31 @@ for scaleTry = scales
                 end
             end
 
-            if good
+            if good && checkPoints(centerTry,1:Ns,e,m,lower,upper,angleLimit)
+                % Sampling is for screening. Validate the actual retimed
+                % path before accepting a placement near a joint limit.
+                p.scale = scaleTry;
+                if strlength(csvFile) == 0
+                    candidate = generateUCLAPath(p);
+                else
+                    candidate = searchTraj;
+                    candidate.x_mm = scaleTry*candidate.x_mm;
+                    candidate.y_mm = scaleTry*candidate.y_mm;
+                    if config.profileCsvMotion
+                        candidate = retimeWallCsv(candidate,p);
+                    end
+                end
+                candidateTip = paperToWorld(candidate.x_mm-scaleTry*uMid0, ...
+                    candidate.y_mm-scaleTry*vMid0,candidate.z_mm, ...
+                    wallTry,heightTry,wallNormal,paperRight);
+                good = checkPoints(candidateTip-penOffset,1:height(candidate), ...
+                    e,m,lower,upper,angleLimit);
+            else
+                good = false;
+            end
 
+            if good
+                traj = candidate;
                 found = true;
 
                 scale = scaleTry;
@@ -318,23 +339,7 @@ assert(found, ...
     ['No reachable writing area found. ', ...
      'Check geometry, scale, and wall candidates.']);
 
-%% 5. REGENERATE ACCELERATION-LIMITED WRITING PATH
-
-% CRITICAL:
-% The generator applies scaling before acceleration planning.
-% Do not apply scale twice.
-
-p.scale = scale;
-if strlength(csvFile) == 0
-    traj = generateUCLAPath(p);
-else
-    traj = searchTraj;
-    traj.x_mm = scale*traj.x_mm;
-    traj.y_mm = scale*traj.y_mm;
-    if config.profileCsvMotion
-        traj = retimeWallCsv(traj,p);
-    end
-end
+%% 5. TRANSFORM THE ACCEPTED WRITING PATH
 N = height(traj);
 u = traj.x_mm - scale*uMid0;
 v = traj.y_mm - scale*vMid0;
@@ -729,6 +734,15 @@ end
 %% 16. CREATE M4, PEN MOUNT, AND PEN GRAPHICS
 
 % Vertical bracket below moving circular disk
+hMotorFrames = gobjects(4,3);
+frameColors = [0.82 0.13 0.17; 0.12 0.57 0.20; 0.14 0.29 0.88];
+for motor = 1:4
+    for axisIndex = 1:3
+        hMotorFrames(motor,axisIndex) = plot3(ax,NaN,NaN,NaN, ...
+            'Color',frameColors(axisIndex,:),'LineWidth',2);
+    end
+end
+
 hPenMount = plot3(ax,NaN,NaN,NaN, ...
     'Color',[0.35 0.35 0.35], ...
     'LineWidth',6);
@@ -784,7 +798,8 @@ infoText = sprintf([ ...
     'P3 Bottom-right\n(%.1f, %.1f, %.1f)\n\n', ...
     'P4 Bottom-left\n(%.1f, %.1f, %.1f)\n\n', ...
     'Writing: %.1f s\n', ...
-    'Retiming: %.2fx'], ...
+    'Retiming: %.2fx\n\n', ...
+    'Frames: X red, Y green, Z blue'], ...
     upperPlatformRadius,lowerPlatformRadius, ...
     writingYaw,scale,writingWidth,writingHeight, ...
     corners(1,:),corners(2,:), ...
@@ -1013,6 +1028,10 @@ fprintf('\nRendering Delta Robot V4.0...\n');
             O = R*[rodSpacing/2;0;0];
 
             setSegment(hUpper(i),B,E);
+            armAxis = (E-B)/upper;
+            hingeAxis = R(:,1);
+            drawMotorFrame(hMotorFrames(i,:),B, ...
+                [armAxis, hingeAxis, cross(armAxis,hingeAxis)],config.motorFrameLength);
 
             setSegment(hLowerA(i),E+O,P+O);
             setSegment(hLowerB(i),E-O,P-O);
@@ -1046,10 +1065,9 @@ fprintf('\nRendering Delta Robot V4.0...\n');
         pivot = C+[0;0;-pivotDrop];
 
         % Horizontal pen rotates around world Z
-        penTip = pivot+penLength*[ ...
-            cosd(yaw);
-            sind(yaw);
-            0];
+        wristFrame = rotZdeg(yaw);
+        penTip = pivot + penLength*wristFrame(:,1);
+        drawMotorFrame(hMotorFrames(4,:),pivot,wristFrame,config.motorFrameLength);
 
         % Draw vertical mounting bracket
         setSegment(hPenMount,C,pivot);
@@ -1273,9 +1291,7 @@ fprintf('Number of samples: %d\n',nTotal);
 
 fprintf('Sample interval: %.6f s\n',1/fps);
 
-fprintf('Final angles [M1 M2 M3 M4]: ', ...
-    '');
-fprintf('%.1f %.1f %.1f %.1f deg\n', ...
+fprintf('Final angles [M1 M2 M3 M4]: %.1f %.1f %.1f %.1f deg\n', ...
     jointData(end,2:5));
 
 end
@@ -1540,6 +1556,12 @@ end
 % ================================================================
 % HELPER 9: UPDATE 3D LINE SEGMENT
 % ================================================================
+
+function drawMotorFrame(handles,origin,basis,lengthMm)
+for axisIndex = 1:3
+    setSegment(handles(axisIndex),origin,origin + lengthMm*basis(:,axisIndex));
+end
+end
 
 function setSegment(h,A,B)
 
