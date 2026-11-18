@@ -7,7 +7,7 @@ p.height = 70;       % mm
 p.thickness = 12;    % mm
 p.gap = 30;          % mm
 
-p.spacing = 1;       % mm
+p.spacing = Inf;     % Timed keyframes. Use a finite mm value for dense output.
 p.penLift = 10;       % mm
 
 p.drawSpeed = 20;    % mm/s
