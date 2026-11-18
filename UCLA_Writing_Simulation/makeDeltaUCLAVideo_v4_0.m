@@ -331,6 +331,9 @@ else
     traj = searchTraj;
     traj.x_mm = scale*traj.x_mm;
     traj.y_mm = scale*traj.y_mm;
+    if config.profileCsvMotion
+        traj = retimeWallCsv(traj,p);
+    end
 end
 N = height(traj);
 u = traj.x_mm - scale*uMid0;
@@ -802,16 +805,16 @@ annotation(fig,'textbox', ...
 
 %% 18. CREATE VIDEO
 
-vid = VideoWriter(videoName,'MPEG-4');
-
-vid.FrameRate = fps;
-vid.Quality = 95;
-
-open(vid);
+if config.renderVideo
+    vid = VideoWriter(videoName,'MPEG-4');
+    vid.FrameRate = fps;
+    vid.Quality = 95;
+    open(vid);
+    writerCleanup = onCleanup(@() close(vid));
+end
+figureCleanup = onCleanup(@() delete(fig));
 
 fprintf('\nRendering Delta Robot V4.0...\n');
-
-try
 
     for frame = 1:nTotal
 
@@ -984,6 +987,9 @@ try
                 'FK/IK mismatch at frame %d.',frame);
         end
 
+        if ~config.renderVideo
+            continue;
+        end
         C = platformCenter(:);
 
         %% 22. UPDATE THREE UPPER AND LOWER ARMS
@@ -1124,13 +1130,10 @@ try
         end
     end
 
-    close(vid);
-
-catch ME
-
-    close(vid);
-    rethrow(ME);
+if config.renderVideo
+    clear writerCleanup
 end
+clear figureCleanup
 
 %% 29. EXPORT FOUR-MOTOR JOINT TRAJECTORY
 
@@ -1203,7 +1206,7 @@ writetable(diagTable,diagCsvName);
 %% 32. SAVE M4 MOTION PROFILE IMAGE
 
 fM4 = figure( ...
-    'Color','w', ...
+    'Color','w','Visible','off', ...
     'Position',[150 150 950 720]);
 
 subplot(3,1,1);
@@ -1239,6 +1242,7 @@ ylabel('Acceleration (deg/s^2)');
 xlabel('Time (s)');
 
 saveas(fM4,m4PlotName);
+delete(fM4);
 
 %% 33. FINAL REPORT
 
@@ -1252,8 +1256,9 @@ fprintf('Lower circular platform radius: %.2f mm\n', ...
 
 fprintf('Vertical pen offset: %.2f mm\n',pivotDrop);
 
-fprintf('Video: %s\n', ...
-    fullfile(pwd,videoName));
+if config.renderVideo
+    fprintf('Video: %s\n',videoName);
+end
 
 fprintf('Motor CSV: %s\n', ...
     fullfile(pwd,angleCsvName));

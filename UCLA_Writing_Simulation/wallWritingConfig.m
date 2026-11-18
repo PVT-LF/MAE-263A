@@ -20,6 +20,7 @@ config.qMaxAccel = [90 90 90];
 config.m4MaxSpeed = 90;
 config.m4MaxAccel = 180;
 config.autoSlowWritingForJoints = true;
+config.profileCsvMotion = true; % Apply the v4 acceleration planner to imported paths.
 
 % Writing area candidates, relative to the selected wall heading.
 config.scales = 0.70:-0.05:0.15;
@@ -35,12 +36,13 @@ config.circleResolution = 121;
 config.upperDiskAlpha = 0.18;
 config.lowerDiskAlpha = 0.25;
 config.fps = 30;
+config.renderVideo = true; % Set false to check the motion and export joint CSVs only.
 config.homeHoldTime = 1;
 config.finalHoldTime = 2;
-config.videoName = 'Delta_UCLA_Wall_Writing_v4.0.mp4';
-config.angleCsvName = 'Delta_UCLA_Joint_Trajectory_v4_0.csv';
-config.diagCsvName = 'Delta_UCLA_Joint_Diagnostics_v4_0.csv';
-config.m4PlotName = 'Delta_UCLA_M4_Profile_v4_0.png';
+config.videoName = 'Delta_Wall_Writing.mp4';
+config.angleCsvName = 'Delta_Wall_Joint_Trajectory.csv';
+config.diagCsvName = 'Delta_Wall_Joint_Diagnostics.csv';
+config.m4PlotName = 'Delta_Wall_M4_Profile.png';
 
 % Built-in trajectory planner.
 % Letter geometry
