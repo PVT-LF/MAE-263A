@@ -1,15 +1,15 @@
 
-function makeDeltaUCLAVideo_v4_0(csvFile,config)
+function makeDeltaUCLAVideo(csvFile,config)
 % ================================================================
-% UCLA C263A - DELTA ROBOT WALL WRITING V4.0
+% UCLA C263A - DELTA ROBOT WALL WRITING
 %
-% V4.0 CHANGES:
+% ROBOT GEOMETRY:
 %   1. Circular upper and lower platforms
 %   2. Platform dimensions entered as RADII
 %   3. Automatic conversion to equivalent FK/IK geometry
 %   4. Three attachment points spaced by 120 degrees
 %
-% PRESERVED FROM V3.0:
+% SIMULATION FEATURES:
 %   - Acceleration-limited UCLA path generation
 %   - Automatic reachable writing area search
 %   - Zain's forward / inverse kinematics
@@ -108,7 +108,7 @@ assert(upperPlatformRadius > 0 && ...
        penLength > 0 && pivotDrop >= 0, ...
        'Robot geometric dimensions must be valid.');
 
-fprintf('\n=== V4.0 CIRCULAR PLATFORM GEOMETRY ===\n');
+fprintf('\n=== CIRCULAR PLATFORM GEOMETRY ===\n');
 fprintf('Upper platform radius: %.2f mm\n', ...
     upperPlatformRadius);
 fprintf('Lower platform radius: %.2f mm\n', ...
@@ -187,7 +187,7 @@ fps = config.fps;
 homeHoldTime = config.homeHoldTime;
 finalHoldTime = config.finalHoldTime;
 
-% V4.0 output names
+% Output names
 videoName = config.videoName;
 
 angleCsvName = config.angleCsvName;
@@ -568,7 +568,7 @@ fig = figure( ...
     'Position',[80 80 1360 760], ...
     'Renderer','opengl');
 
-% Preserve the V3.0 layout
+% Position the 3D view beside the writing-region readout.
 ax = axes( ...
     'Parent',fig, ...
     'Position',[0.35 0.22 0.60 0.56]);
@@ -772,7 +772,7 @@ hCenterGuide = plot3(ax,NaN,NaN,NaN, ...
 % Title above the 3D animation
 hTitle = annotation(fig,'textbox', ...
     [0.33 0.825 0.64 0.15], ...
-    'String','Delta Robot V4.0', ...
+    'String','Delta Robot', ...
     'Interpreter','none', ...
     'FontName','Consolas', ...
     'FontSize',11, ...
@@ -829,7 +829,7 @@ if config.renderVideo
 end
 figureCleanup = onCleanup(@() delete(fig));
 
-fprintf('\nRendering Delta Robot V4.0...\n');
+fprintf('\nRendering Delta Robot...\n');
 
     for frame = 1:nTotal
 
@@ -1126,7 +1126,7 @@ fprintf('\nRendering Delta Robot V4.0...\n');
         %% 27. UPDATE VIDEO INFORMATION
 
         titleText = sprintf([ ...
-            'Delta Robot V4.0 | %s | t = %.2f s\n', ...
+            'Delta Robot | %s | t = %.2f s\n', ...
             'M1 %.1f  M2 %.1f  M3 %.1f  M4 %.1f deg\n', ...
             'M4 speed %.1f deg/s   ', ...
             'acceleration %.1f deg/s^2'], ...
@@ -1236,7 +1236,7 @@ plot( ...
 grid on;
 
 ylabel('M4 angle (deg)');
-title('M4 Trapezoidal Yaw Motion - V4.0');
+title('M4 Trapezoidal Yaw Motion');
 
 subplot(3,1,2);
 
@@ -1264,7 +1264,7 @@ delete(fM4);
 
 %% 33. FINAL REPORT
 
-fprintf('\n=== V4.0 EXPORT COMPLETE ===\n');
+fprintf('\n=== EXPORT COMPLETE ===\n');
 
 fprintf('Upper circular platform radius: %.2f mm\n', ...
     upperPlatformRadius);

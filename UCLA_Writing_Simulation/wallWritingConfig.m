@@ -20,7 +20,7 @@ config.qMaxAccel = [90 90 90];
 config.m4MaxSpeed = 90;
 config.m4MaxAccel = 180;
 config.autoSlowWritingForJoints = true;
-config.profileCsvMotion = true; % Apply the v4 acceleration planner to imported paths.
+config.profileCsvMotion = true; % Apply the acceleration planner to imported paths.
 
 % Writing area candidates, relative to the selected wall heading.
 config.scales = 0.70:-0.05:0.15;

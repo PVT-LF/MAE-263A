@@ -1,5 +1,5 @@
 function traj = retimeWallCsv(traj,p)
-% Apply v4 motion profiles without changing the CSV polyline or its holds.
+% Apply motion profiles without changing the CSV polyline or its holds.
 xyz = [traj.x_mm traj.y_mm traj.z_mm];
 durations = diff(traj.time_s);
 delta = diff(xyz,1,1);
