@@ -1,5 +1,5 @@
 
-function makeDeltaUCLAVideo_v4_0()
+function makeDeltaUCLAVideo_v4_0(config)
 % ================================================================
 % UCLA C263A - DELTA ROBOT WALL WRITING V4.0
 %
@@ -38,8 +38,9 @@ function makeDeltaUCLAVideo_v4_0()
 %   limits, and motor calibration must be verified separately.
 % ================================================================
 
-clc;
-close all;
+arguments
+    config (1,1) struct = wallWritingConfig()
+end
 
 %% 1. DELTA GEOMETRY - UPDATE AFTER CAD IS FINALIZED
 
@@ -47,8 +48,8 @@ close all;
 % CIRCULAR PLATFORMS
 % ------------------------------------------------------------
 
-upperPlatformRadius = 65;   % fixed upper disk radius (mm)
-lowerPlatformRadius = 45;   % moving lower disk radius (mm)
+upperPlatformRadius = config.upperPlatformRadius;
+lowerPlatformRadius = config.lowerPlatformRadius;
 
 % Three arm attachment points are placed on each circle
 % at 120-degree intervals.
@@ -74,31 +75,31 @@ rEnd = lowerPlatformRadius;
 % DELTA ARMS
 % ------------------------------------------------------------
 
-upper = 100;              % upper motor arm length (mm)
-lower = 200;              % lower parallel rod length (mm)
+upper = config.upper;
+lower = config.lower;
 
-rodSpacing = 14;          % visual twin lower rod separation
+rodSpacing = config.rodSpacing;
 
 % ------------------------------------------------------------
 % END EFFECTOR AND PEN
 % ------------------------------------------------------------
 
-penLength = 65;           % horizontal pivot-to-tip length
-pivotDrop = 20;           % vertical offset below moving disk
+penLength = config.penLength;
+pivotDrop = config.pivotDrop;
 
 % ------------------------------------------------------------
 % JOINT CONSTRAINTS AND VISUALIZATION
 % ------------------------------------------------------------
 
-angleLimit = 85;          % provisional M1-M3 angle limit
+angleLimit = config.angleLimit;
 motorAngles = [0 120 -120];
 
 % Number of samples used to draw each circular disk
-circleResolution = 121;
+circleResolution = config.circleResolution;
 
 % Circle surface transparency
-upperDiskAlpha = 0.18;
-lowerDiskAlpha = 0.25;
+upperDiskAlpha = config.upperDiskAlpha;
+lowerDiskAlpha = config.lowerDiskAlpha;
 
 assert(upperPlatformRadius > 0 && ...
        lowerPlatformRadius > 0 && ...
@@ -120,10 +121,10 @@ fprintf('Vertical pen offset: %.2f mm\n',pivotDrop);
 
 %% 2. INITIAL HOME CONFIGURATION
 
-homeQ = [30 30 30];
+homeQ = config.homeQ;
 
-homeYaw = 180;
-writingYaw = 0;
+homeYaw = config.homeYaw;
+writingYaw = config.writingYaw;
 
 [homeX,homeY,homeZ] = calcForward( ...
     homeQ(1),homeQ(2),homeQ(3), ...
@@ -151,64 +152,38 @@ fprintf('Platform center: (%.3f, %.3f, %.3f) mm\n', ...
 
 %% 3. ACCELERATION-LIMITED UCLA PATH SETTINGS
 
-% Letter geometry
-p.width = 60;
-p.height = 70;
-p.thickness = 12;
-p.gap = 30;
-
-% Spatial and temporal sampling
-p.spacing = 1;
-p.sampleTime = 0.02;
-p.penLift = 10;
-
-% Cartesian velocities (mm/s)
-p.drawSpeed = 20;
-p.travelSpeed = 40;
-p.liftSpeed = 10;
-
-% Cartesian accelerations (mm/s^2)
-p.drawAccel = 100;
-p.travelAccel = 150;
-p.liftAccel = 80;
-p.curveAccel = 100;
-
-% Stop at sufficiently sharp letter corners
-p.cornerAngleDeg = 20;
+p = config.p;
 
 % Provisional joint constraints
-qMaxSpeed = [45 45 45];     % deg/s
-qMaxAccel = [90 90 90];     % deg/s^2
+qMaxSpeed = config.qMaxSpeed;
+qMaxAccel = config.qMaxAccel;
 
 % M4 angular motion limits
-m4MaxSpeed = 90;            % deg/s
-m4MaxAccel = 180;           % deg/s^2
+m4MaxSpeed = config.m4MaxSpeed;
+m4MaxAccel = config.m4MaxAccel;
 
 % Pen approach and retraction
-approachMaxSpeed = 15;      % mm/s
-approachMaxAccel = 80;      % mm/s^2
-retractDistance = 8;        % mm
+approachMaxSpeed = config.approachMaxSpeed;
+approachMaxAccel = config.approachMaxAccel;
+retractDistance = config.retractDistance;
 
 % Automatically increase writing time if estimated
 % M1-M3 velocities/accelerations exceed the limits.
-autoSlowWritingForJoints = true;
+autoSlowWritingForJoints = config.autoSlowWritingForJoints;
 
 % Video settings
-fps = 30;
-homeHoldTime = 1;
-finalHoldTime = 2;
+fps = config.fps;
+homeHoldTime = config.homeHoldTime;
+finalHoldTime = config.finalHoldTime;
 
 % V4.0 output names
-videoName = 'Delta_UCLA_Wall_Writing_v4.0.mp4';
+videoName = config.videoName;
 
-angleCsvName = ...
-    'Delta_UCLA_Joint_Trajectory_v4_0.csv';
+angleCsvName = config.angleCsvName;
 
-diagCsvName = ...
-    'Delta_UCLA_Joint_Diagnostics_v4_0.csv';
+diagCsvName = config.diagCsvName;
 
-m4PlotName = ...
-    'Delta_UCLA_M4_Profile_v4_0.png';
+m4PlotName = config.m4PlotName;
 
 %% 4. SEARCH FOR A REACHABLE WRITING AREA
 
@@ -228,11 +203,11 @@ searchXY = [ ...
 searchLift = searchTraj.z_mm;
 
 % Candidate writing region parameters
-scales = 0.70:-0.05:0.15;
+scales = config.scales;
 
-wallChoices = [85 95 105 75];
+wallChoices = config.wallChoices;
 
-heightChoices = [-290 -300 -280 -310 -270];
+heightChoices = config.heightChoices;
 
 uMid0 = (min(searchXY(:,1))+max(searchXY(:,1)))/2;
 vMid0 = (min(searchXY(:,2))+max(searchXY(:,2)))/2;
