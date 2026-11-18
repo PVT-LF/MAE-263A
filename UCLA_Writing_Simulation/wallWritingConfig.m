@@ -13,8 +13,8 @@ config.pivotDrop = 20;
 % Joint constraints and home pose (degrees).
 config.angleLimit = 85;
 config.homeQ = [30 30 30];
-config.homeYaw = 180;
-config.writingYaw = 0;
+config.homeYawOffset = 180; % From the selected wall heading to the home orientation.
+config.writingYaw = 0; % 0 toward +X, 90 toward +Y, 180 toward -X, -90 toward -Y.
 config.qMaxSpeed = [45 45 45];
 config.qMaxAccel = [90 90 90];
 config.m4MaxSpeed = 90;
@@ -28,6 +28,7 @@ config.heightChoices = [-290 -300 -280 -310 -270];
 config.approachMaxSpeed = 15;
 config.approachMaxAccel = 80;
 config.retractDistance = 8;
+config.wallMargin = 22;
 
 % Animation settings and output names.
 config.circleResolution = 121;

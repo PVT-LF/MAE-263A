@@ -1,5 +1,5 @@
 
-function makeDeltaUCLAVideo_v4_0(config)
+function makeDeltaUCLAVideo_v4_0(csvFile,config)
 % ================================================================
 % UCLA C263A - DELTA ROBOT WALL WRITING V4.0
 %
@@ -39,6 +39,7 @@ function makeDeltaUCLAVideo_v4_0(config)
 % ================================================================
 
 arguments
+    csvFile (1,1) string = ""
     config (1,1) struct = wallWritingConfig()
 end
 
@@ -123,8 +124,20 @@ fprintf('Vertical pen offset: %.2f mm\n',pivotDrop);
 
 homeQ = config.homeQ;
 
-homeYaw = config.homeYaw;
 writingYaw = config.writingYaw;
+assert(ismember(writingYaw,[0 90 180 -90]),'Use a wall yaw of 0, 90, 180, or -90 degrees.');
+homeYaw = writingYaw + config.homeYawOffset;
+while homeYaw > 180
+    homeYaw = homeYaw - 360;
+end
+while homeYaw < -180
+    homeYaw = homeYaw + 360;
+end
+yawDirection = sign(writingYaw-homeYaw);
+wallNormal = [cosd(writingYaw) sind(writingYaw) 0];
+paperRight = [wallNormal(2) -wallNormal(1) 0];
+up = [0 0 1];
+penOffset = penLength*wallNormal - pivotDrop*up;
 
 [homeX,homeY,homeZ] = calcForward( ...
     homeQ(1),homeQ(2),homeQ(3), ...
@@ -187,14 +200,15 @@ m4PlotName = config.m4PlotName;
 
 %% 4. SEARCH FOR A REACHABLE WRITING AREA
 
-% World wall: X = wallX
-% Letter horizontal axis -> World -Y
-% Letter vertical axis   -> World +Z
-% Writing pen direction  -> World +X
+% The paper plane has horizontal paperRight and vertical world Z.
 
 p.scale = 1;
 
-searchTraj = generateUCLAPath(p);
+if strlength(csvFile) == 0
+    searchTraj = generateUCLAPath(p);
+else
+    searchTraj = readWallCsv(csvFile,p.travelSpeed);
+end
 
 searchXY = [ ...
     searchTraj.x_mm, ...
@@ -223,7 +237,7 @@ mediumIdx = unique(round( ...
 found = false;
 
 scale = NaN;
-wallX = NaN;
+wallDistance = NaN;
 zCenter = NaN;
 
 fprintf('\nSearching for reachable writing location...\n');
@@ -243,16 +257,10 @@ for scaleTry = scales
         for heightTry = heightChoices
 
             % Transform original UCLA points to world XYZ.
-            tipTry = [ ...
-                wallTry-searchLift, ...
-                -scaleTry*(searchXY(:,1)-uMid0), ...
-                heightTry+scaleTry*(searchXY(:,2)-vMid0)];
-
-            % Platform center accounts for:
-            %   1. horizontal pen length
-            %   2. vertical pivot offset
-            centerTry = tipTry - ...
-                repmat([penLength 0 -pivotDrop],Ns,1);
+            tipTry = paperToWorld(scaleTry*(searchXY(:,1)-uMid0), ...
+                scaleTry*(searchXY(:,2)-vMid0),searchLift, ...
+                wallTry,heightTry,wallNormal,paperRight);
+            centerTry = tipTry - penOffset;
 
             good = checkPoints( ...
                 centerTry,coarseIdx, ...
@@ -268,10 +276,10 @@ for scaleTry = scales
             if good
 
                 parkingTry = centerTry(1,:) + ...
-                    [-retractDistance 0 0];
+                    -retractDistance*wallNormal;
 
                 safeTry = centerTry(end,:) + ...
-                    [-retractDistance 0 0];
+                    -retractDistance*wallNormal;
 
                 for a = linspace(0,1,11)
 
@@ -297,7 +305,7 @@ for scaleTry = scales
                 found = true;
 
                 scale = scaleTry;
-                wallX = wallTry;
+                wallDistance = wallTry;
                 zCenter = heightTry;
 
                 break;
@@ -317,50 +325,27 @@ assert(found, ...
 % Do not apply scale twice.
 
 p.scale = scale;
-
-traj = generateUCLAPath(p);
-
+if strlength(csvFile) == 0
+    traj = generateUCLAPath(p);
+else
+    traj = searchTraj;
+    traj.x_mm = scale*traj.x_mm;
+    traj.y_mm = scale*traj.y_mm;
+end
 N = height(traj);
-
-u = traj.x_mm;
-v = traj.y_mm;
-lift = traj.z_mm;
-
+u = traj.x_mm - scale*uMid0;
+v = traj.y_mm - scale*vMid0;
+penDown = logical(traj.penDown);
 tPathOriginal = traj.time_s;
-penDown = traj.penDown;
-
-assert(N > 2 && all(diff(tPathOriginal)>0), ...
-    'Trajectory timestamps must be increasing.');
-
-assert(any(penDown==1) && any(penDown==0), ...
-    'Both pen-up and pen-down points are required.');
-
-% Verify generator scale
-expectedMaxX = scale*(4*p.width+3*p.gap);
-actualMaxX = max(u(penDown==1));
-
-assert(abs(actualMaxX-expectedMaxX)<0.5, ...
-    ['The generator did not apply scale correctly. ', ...
-     'Use the acceleration-limited generateUCLAPath.m.']);
-
-uMid = (min(u)+max(u))/2;
-vMid = (min(v)+max(v))/2;
-
-tipPath = [ ...
-    wallX-lift, ...
-    -(u-uMid), ...
-    zCenter+(v-vMid)];
-
-% Moving platform center trajectory
-centerPath = tipPath - ...
-    repmat([penLength 0 -pivotDrop],N,1);
+tipPath = paperToWorld(u,v,traj.z_mm,wallDistance,zCenter,wallNormal,paperRight);
+centerPath = tipPath - penOffset;
 
 % Positions before/after writing
-parkCenter = centerPath(1,:) + ...
-    [-retractDistance 0 0];
+parkCenter = centerPath(1,:) - ...
+    retractDistance*wallNormal;
 
-safeCenter = centerPath(end,:) + ...
-    [-retractDistance 0 0];
+safeCenter = centerPath(end,:) - ...
+    retractDistance*wallNormal;
 
 %% 6. COMPUTE JOINT ANGLES USING ZAIN'S IK
 
@@ -473,36 +458,21 @@ end
 
 %% 9. CALCULATE WRITING REGION DIMENSIONS
 
-drawMask = penDown==1;
+drawMask = penDown;
+uMin = min(u(drawMask));
+uMax = max(u(drawMask));
+vMin = min(v(drawMask));
+vMax = max(v(drawMask));
+writingWidth = uMax-uMin;
+writingHeight = vMax-vMin;
+corners = paperToWorld([uMin;uMax;uMax;uMin],[vMax;vMax;vMin;vMin], ...
+    0,wallDistance,zCenter,wallNormal,paperRight);
+regionCenter = mean(corners,1);
+inkEdges = penDown(1:end-1) & penDown(2:end) & diff(traj.contourId)==0;
 
-drawPoints = tipPath(drawMask,:);
-
-Ymin = min(drawPoints(:,2));
-Ymax = max(drawPoints(:,2));
-
-Zmin = min(drawPoints(:,3));
-Zmax = max(drawPoints(:,3));
-
-writingWidth = Ymax-Ymin;
-writingHeight = Zmax-Zmin;
-
-% Bounding rectangle corners
-corners = [ ...
-    wallX Ymax Zmax; ...
-    wallX Ymin Zmax; ...
-    wallX Ymin Zmin; ...
-    wallX Ymax Zmin];
-
-regionCenter = [ ...
-    wallX, ...
-    (Ymin+Ymax)/2, ...
-    (Zmin+Zmax)/2];
-
-fprintf('\n=== UCLA WRITING REGION ===\n');
-
+fprintf('\n=== WALL WRITING REGION ===\n');
 fprintf('Scale: %.3f\n',scale);
-fprintf('Wall X: %.2f mm\n',wallX);
-
+fprintf('Wall heading: %.0f deg, distance: %.2f mm\n',writingYaw,wallDistance);
 fprintf('Width: %.2f mm\n',writingWidth);
 fprintf('Height: %.2f mm\n',writingHeight);
 
@@ -542,7 +512,7 @@ phaseNames = { ...
     'M4 Rotating Toward Wall', ...
     'Moving To Writing Area', ...
     'Approaching Wall', ...
-    'Writing UCLA', ...
+    'Writing path', ...
     'Retracting Pen', ...
     'Returning To Home', ...
     'M4 Returning To Initial Angle', ...
@@ -586,7 +556,7 @@ fprintf('Video frames: %d\n',nTotal);
 %% 11. CREATE VIDEO FIGURE
 
 fig = figure( ...
-    'Color','w', ...
+    'Color','w','Visible','off', ...
     'Position',[80 80 1360 760], ...
     'Renderer','opengl');
 
@@ -609,7 +579,7 @@ zlim(ax,[-400 60]);
 daspect(ax,[1 1 1]);
 axis(ax,'vis3d');
 
-view(ax,160,23);
+view(ax,writingYaw-65,23);
 
 set(ax, ...
     'FontSize',10, ...
@@ -625,28 +595,21 @@ plot3(ax, ...
 
 %% 12. DRAW THE WRITING WALL
 
-yMinWall = min(tipPath(:,2))-22;
-yMaxWall = max(tipPath(:,2))+22;
+uWall = [min(u) max(u)] + config.wallMargin*[-1 1];
+vWall = [min(v) max(v)] + config.wallMargin*[-1 1];
+panel = paperToWorld(uWall([1 2 2 1]).',vWall([1 1 2 2]).',0, ...
+    wallDistance,zCenter,wallNormal,paperRight);
+patch(ax,'XData',panel(:,1),'YData',panel(:,2),'ZData',panel(:,3), ...
+    'FaceColor',[0.75 0.86 0.97],'FaceAlpha',0.20, ...
+    'EdgeColor',[0.4 0.5 0.7],'LineWidth',1.5);
 
-zMinWall = min(tipPath(:,3))-22;
-zMaxWall = max(tipPath(:,3))+22;
-
-patch(ax, ...
-    'XData',[wallX wallX wallX wallX], ...
-    'YData',[yMinWall yMaxWall yMaxWall yMinWall], ...
-    'ZData',[zMinWall zMinWall zMaxWall zMaxWall], ...
-    'FaceColor',[0.75 0.86 0.97], ...
-    'FaceAlpha',0.20, ...
-    'EdgeColor',[0.4 0.5 0.7], ...
-    'LineWidth',1.5);
-
-% Writing ink
-inkXYZ = [ ...
-    (wallX-0.7)*ones(N,1), ...
-    tipPath(:,2), ...
-    tipPath(:,3)];
-
-inkXYZ(~drawMask,:) = NaN;
+% Keep explicit breaks between contours, even when a CSV has no lift row.
+inkTip = tipPath - 0.7*wallNormal;
+inkXYZ = NaN(3*(N-1),3);
+inkRows = find(inkEdges);
+inkStart = 1+3*(inkRows-1);
+inkXYZ(inkStart,:) = inkTip(inkRows,:);
+inkXYZ(inkStart+1,:) = inkTip(inkRows+1,:);
 
 hInk = plot3(ax,NaN,NaN,NaN, ...
     'Color',[0.05 0.25 0.90], ...
@@ -805,10 +768,10 @@ hTitle = annotation(fig,'textbox', ...
 
 % Writing and platform geometry information
 infoText = sprintf([ ...
-    'UCLA WRITING REGION\n\n', ...
+    'WALL WRITING REGION\n\n', ...
     'Upper R: %.1f mm\n', ...
     'Lower R: %.1f mm\n', ...
-    'Wall X: %.1f mm\n', ...
+    'Wall heading: %.0f deg\n', ...
     'Scale: %.2f\n\n', ...
     'Width:  %.1f mm\n', ...
     'Height: %.1f mm\n\n', ...
@@ -820,7 +783,7 @@ infoText = sprintf([ ...
     'Writing: %.1f s\n', ...
     'Retiming: %.2fx'], ...
     upperPlatformRadius,lowerPlatformRadius, ...
-    wallX,scale,writingWidth,writingHeight, ...
+    writingYaw,scale,writingWidth,writingHeight, ...
     corners(1,:),corners(2,:), ...
     corners(3,:),corners(4,:), ...
     writeTime,writeTimeScale);
@@ -889,10 +852,10 @@ try
 
                 q = homeQ;
 
-                yaw = homeYaw-turned;
+                yaw = homeYaw + yawDirection*turned;
 
-                yawRate = -rate;
-                yawAccel = -accel;
+                yawRate = yawDirection*rate;
+                yawAccel = yawDirection*accel;
 
             case 3
                 % PHASE 3: Home -> parking
@@ -935,8 +898,7 @@ try
                 inkIndex = find( ...
                     tPath<=tLocal,1,'last');
 
-                penDrawing = ...
-                    penDown(min(inkIndex+1,N))==1;
+                penDrawing = inkIndex<N && inkEdges(inkIndex);
 
             case 6
                 % PHASE 6: Retract pen
@@ -975,10 +937,10 @@ try
 
                 q = homeQ;
 
-                yaw = writingYaw+turned;
+                yaw = writingYaw - yawDirection*turned;
 
-                yawRate = rate;
-                yawAccel = accel;
+                yawRate = -yawDirection*rate;
+                yawAccel = -yawDirection*accel;
 
                 inkIndex = N;
 
@@ -1126,15 +1088,9 @@ try
 
         if inkIndex>0
 
-            inkShown = inkXYZ(1:inkIndex,:);
-
-            if phase==5 && ...
-                    inkIndex<N && penDrawing
-
-                inkShown(end+1,:) = [ ...
-                    wallX-0.7, ...
-                    penTip(2), ...
-                    penTip(3)];
+            inkShown = inkXYZ(1:3*(inkIndex-1),:);
+            if phase==5 && penDrawing
+                inkShown = [inkShown; inkTip(inkIndex,:); penTip(:).' - 0.7*wallNormal];
             end
 
             set(hInk, ...
@@ -1322,6 +1278,10 @@ end
 % ================================================================
 % HELPER 1: INVERSE KINEMATICS
 % ================================================================
+
+function xyz = paperToWorld(u,v,lift,distance,centerZ,wallNormal,paperRight)
+xyz = (distance-lift)*wallNormal + u*paperRight + (centerZ+v)*[0 0 1];
+end
 
 function q = getIK(P,e,m,lower,upper)
 
