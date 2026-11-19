@@ -128,6 +128,9 @@ writingYaw = config.writingYaw;
 assert(ismember(writingYaw,[0 90 180 -90]),'Use a wall yaw of 0, 90, 180, or -90 degrees.');
 validateattributes(config.homeYawOffset,{'numeric'},{'scalar','real','finite'});
 homeYaw = writingYaw + config.homeYawOffset;
+if isfield(config,'initialYaw')
+    homeYaw = config.initialYaw;
+end
 if homeYaw < -180 || homeYaw > 180
     homeYaw = mod(homeYaw + 180,360) - 180;
 end
@@ -496,6 +499,8 @@ end
 %% 10. BUILD ALL MOTION PHASES
 
 % M4: rest-to-rest trapezoidal rotation
+assert(abs(homeYaw-writingYaw)>1e-8, ...
+    'Choose different initialYaw and writingYaw values to demonstrate M4.');
 m4Profile = trapProfile( ...
     abs(homeYaw-writingYaw), ...
     m4MaxSpeed,m4MaxAccel);

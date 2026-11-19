@@ -13,6 +13,7 @@ config.pivotDrop = 20;
 % Joint constraints and home pose (degrees).
 config.angleLimit = 85;
 config.homeQ = [30 30 30];
+config.initialYaw = 180; % World-Z pen heading before the initial demonstration.
 config.homeYawOffset = 180; % From the selected wall heading to the home orientation.
 config.writingYaw = 0; % 0 toward +X, 90 toward +Y, 180 toward -X, -90 toward -Y.
 config.qMaxSpeed = [45 45 45];
