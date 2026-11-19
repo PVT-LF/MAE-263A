@@ -18,7 +18,7 @@ H = getParam(p,'height',90);
 T = getParam(p,'thickness',12);
 gap = getParam(p,'gap',20);
 
-step = getParam(p,'spacing',Inf); % Inf stores one keyframe per segment.
+step = getParam(p,'spacing',1);
 lift = getParam(p,'penLift',5);
 vDraw = getParam(p,'drawSpeed',20);
 vTravel = getParam(p,'travelSpeed',40);
@@ -26,11 +26,11 @@ vLift = getParam(p,'liftSpeed',10);
 
 
 %% Validate all input parameters
-values = {W, H, T, gap, lift, ...
+values = {W, H, T, gap, step, lift, ...
           vDraw, vTravel, vLift};
 
 names = {'width', 'height', 'thickness', 'gap', ...
-         'penLift', 'drawSpeed', ...
+         'spacing', 'penLift', 'drawSpeed', ...
          'travelSpeed', 'liftSpeed'};
 
 for k = 1:numel(values)
@@ -42,9 +42,6 @@ for k = 1:numel(values)
            '%s must be a finite positive scalar.', ...
            names{k});
 end
-
-assert(isnumeric(step) && isreal(step) && isscalar(step) && step > 0, ...
-    'spacing must be positive or Inf for compact keyframes.');
 
 % Geometric constraints for the current letter U
 assert(H >= W/2, ...
@@ -246,11 +243,17 @@ if distance < 1e-9
     return;
 end
 
-% Straight segments are represented by endpoints unless dense output is requested.
+% Divide the movement into small segments
 n = max(1,ceil(distance/step));
-alpha = (1:n).' / n;
-xyz = start + alpha*delta;
-xyz(end,:) = target;
-time = rows(end,1) + alpha*(distance/speed);
-rows = [rows; time, xyz, repmat([penDown,id],n,1)];
+t0 = rows(end,1);
+
+for k = 1:n
+    alpha = k/n;
+
+    xyz = start + alpha*delta;
+    time = t0 + alpha*distance/speed;
+
+    rows(end+1,:) = [time,xyz,penDown,id];
+end
+
 end

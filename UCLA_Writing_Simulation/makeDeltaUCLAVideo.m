@@ -1173,7 +1173,7 @@ jointTable = array2table( ...
     'theta3_deg', ...
     'theta4_deg'});
 
-writetable(jointTable,angleCsvName);
+writetable(compressStationaryRuns(jointTable),angleCsvName);
 
 %% 30. CALCULATE JOINT VELOCITIES AND ACCELERATIONS
 

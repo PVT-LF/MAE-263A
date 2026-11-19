@@ -6,7 +6,7 @@ MAE C263A - Delta Robot Final Project
 
 This MATLAB module generates Cartesian writing trajectories for hollow bold "UCLA" letters.
 
-The output is a timed, piecewise-linear path. The Delta wall simulator interpolates it at video frame times. Keep contour closures, lifts, travel endpoints, and any explicitly timed holds when processing the path.
+The output is intended for future integration with the Delta robot inverse kinematics and motor control modules.
 
 ## Files
 
@@ -29,7 +29,7 @@ No additional MATLAB toolbox is required.
 - `width`, `height`: Letter dimensions in mm
 - `thickness`: Stroke thickness for U, C, and L
 - `gap`: Space between letters in mm
-- `spacing`: Maximum distance between samples in mm. Defaults to `Inf`, which emits timed segment endpoints. Curved outlines retain their sampled vertices.
+- `spacing`: Maximum distance between path samples
 - `penLift`: Distance away from the paper in mm
 - `drawSpeed`: Writing speed in mm/s
 - `travelSpeed`: Pen-up travel speed in mm/s
@@ -37,7 +37,7 @@ No additional MATLAB toolbox is required.
 
 For the current U geometry, `height >= width/2` is required.
 
-Use positive real scalars. Only `spacing` also accepts `Inf`.
+All input parameters must be finite, positive, real numeric scalars.
 
 ## Output Format
 
@@ -62,6 +62,6 @@ Coordinates are defined in a local paper frame:
 - Acceleration and jerk constraints are not implemented.
 - Robot workspace and collision checks are not implemented.
 - No inverse kinematics or motor control is included.
-- The wall placement and scale are configured in the simulation folder.
+- The final paper-to-robot coordinate transform is not defined.
 
 This is a preliminary trajectory generator for team integration, not a ready-to-run robot controller.

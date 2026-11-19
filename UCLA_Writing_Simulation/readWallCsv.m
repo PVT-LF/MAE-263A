@@ -1,6 +1,9 @@
 function traj = readWallCsv(file, untimedSpeed)
 % Read pen-tip positions in paper coordinates. Positive Z lifts from the wall.
 data = readtable(file,'TextType','string');
+if ismember('time_s',data.Properties.VariableNames)
+    data = compressStationaryRuns(data);
+end
 columns = string(data.Properties.VariableNames);
 required = ["x_mm","y_mm","z_mm"];
 assert(all(ismember(required,columns)) && height(data) >= 2, ...
