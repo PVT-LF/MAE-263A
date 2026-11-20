@@ -1229,7 +1229,7 @@ diagNames = { ...
 diagTable = array2table( ...
     diagData,'VariableNames',diagNames);
 
-writetable(diagTable,diagCsvName);
+writetable(compressStationaryRuns(diagTable),diagCsvName);
 
 %% 32. SAVE M4 MOTION PROFILE IMAGE
 
