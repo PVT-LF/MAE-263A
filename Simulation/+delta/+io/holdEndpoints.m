@@ -1,4 +1,4 @@
-function data = compressStationaryRuns(data)
+function data = holdEndpoints(data)
 % Keep the first and last timestamp of each unchanged configuration run.
 if height(data) < 3
     return

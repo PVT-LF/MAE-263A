@@ -1,4 +1,4 @@
-function [x0,y0,z0] = calcForward( theta1,  theta2,  theta3,e, m, lower, upper) 
+function [x0,y0,z0] = forward( theta1,  theta2,  theta3,e, m, lower, upper)
 %forward kinematics: (theta1, theta2, theta3) -> (x0, y0, z0)
 %input angles in degrees, have consistant units for robot geometry
   t = (m-e)*tand(30)/2;
@@ -19,7 +19,7 @@ function [x0,y0,z0] = calcForward( theta1,  theta2,  theta3,e, m, lower, upper)
   w1 = y1*y1 + z1*z1;
   w2 = x2*x2 + y2*y2 + z2*z2;
   w3 = x3*x3 + y3*y3 + z3*z3;
- 
+
  % x = (a1*z + b1)/dnm
   a1 = (z2-z1)*(y3-y1)-(z3-z1)*(y2-y1);
   b1 = -((w2-w1)*(y3-y1)-(w3-w1)*(y2-y1))/2.0;
@@ -42,5 +42,5 @@ function [x0,y0,z0] = calcForward( theta1,  theta2,  theta3,e, m, lower, upper)
  z0 = -0.5*(b+sqrt(d))/a;
  x0 = (a1*z0 + b1)/dnm;
  y0 = (a2*z0 + b2)/dnm;
- 
+
  end

@@ -1,4 +1,4 @@
-function config = wallWritingConfig()
+function config = simulationConfig()
 % Edit these values to match the robot and desired output.
 
 % Robot dimensions (mm). Radii are measured to the arm attachments.
@@ -34,6 +34,8 @@ config.retractDistance = 8;
 config.wallMargin = 22;
 
 % Animation settings and output names.
+root = fileparts(mfilename('fullpath'));
+outputFolder = fullfile(root,'output');
 config.circleResolution = 121;
 config.motorFrameLength = 19; % Length of the frame axes drawn in the video (mm).
 config.upperDiskAlpha = 0.18;
@@ -44,10 +46,10 @@ config.cameraYaw = -45; % Fixed view throughout the two-wall sequence.
 config.renderVideo = true; % Set false to check the motion and export joint CSVs only.
 config.homeHoldTime = 1;
 config.finalHoldTime = 2;
-config.videoName = 'Delta_Wall_Writing.mp4';
-config.angleCsvName = 'Delta_Wall_Joint_Trajectory.csv';
-config.diagCsvName = 'Delta_Wall_Joint_Diagnostics.csv';
-config.m4PlotName = 'Delta_Wall_M4_Profile.png';
+config.videoName = fullfile(outputFolder,'wall_writing.mp4');
+config.angleCsvName = fullfile(outputFolder,'joint_angles.csv');
+config.diagCsvName = fullfile(outputFolder,'joint_diagnostics.csv');
+config.m4PlotName = fullfile(outputFolder,'wrist_motion.png');
 
 % Built-in trajectory planner.
 % Letter geometry

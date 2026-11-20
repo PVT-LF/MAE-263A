@@ -1,8 +1,8 @@
-function traj = retimeWallCsv(traj,p)
+function traj = retimePositionPath(traj,p)
 % Apply motion profiles without changing the CSV polyline or its holds.
 xyz = [traj.x_mm traj.y_mm traj.z_mm];
 durations = diff(traj.time_s);
-delta = diff(xyz,1,1);
+displacement = diff(xyz,1,1);
 drawing = traj.penDown(1:end-1) == 1 & traj.penDown(2:end) == 1 & ...
     diff(traj.contourId) == 0;
 
@@ -14,8 +14,8 @@ lift = 3;
 dwell = 4;
 kind = repmat(travel,size(durations));
 kind(drawing) = draw;
-kind(abs(delta(:,3)) > 1e-10) = lift;
-kind(vecnorm(delta,2,2) <= 1e-10) = dwell;
+kind(abs(displacement(:,3)) > 1e-10) = lift;
+kind(vecnorm(displacement,2,2) <= 1e-10) = dwell;
 speeds = [p.drawSpeed p.travelSpeed p.liftSpeed];
 accelerations = [p.drawAccel p.travelAccel p.liftAccel];
 rows = [0 xyz(1,:) traj.penDown(1) traj.contourId(1)];
@@ -38,7 +38,7 @@ while first <= numel(kind)
             traj.penDown(first+1), contour];
     else
         inserted = size(rows,1)+1;
-        rows = appendProfiledPolyline(rows,xyz(first:last+1,:), ...
+        rows = delta.motion.appendSpeedProfile(rows,xyz(first:last+1,:), ...
             speeds(motion),accelerations(motion),p.curveAccel, ...
             p.spacing,p.sampleTime,p.cornerAngleDeg,motion==draw,contour);
         % The CSV duration is a lower bound for each block. Slowing a

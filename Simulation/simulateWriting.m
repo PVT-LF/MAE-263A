@@ -1,8 +1,15 @@
-function result = makeDeltaUCLAVideo(csvFile,config)
+function result = simulateWriting(csvFile,config)
 % Write the CSV on each selected wall in a continuous home-to-home sequence.
 arguments
     csvFile (1,1) string = ""
-    config (1,1) struct = wallWritingConfig()
+    config (1,1) struct = simulationConfig()
+end
+outputs = {config.videoName,config.angleCsvName,config.diagCsvName,config.m4PlotName};
+for outputIndex = 1:numel(outputs)
+    folder = fileparts(outputs{outputIndex});
+    if ~isempty(folder) && ~isfolder(folder)
+        mkdir(folder);
+    end
 end
 headings = config.writingYaws;
 validateattributes(headings,{'numeric'},{'vector','nonempty','real','finite'});
@@ -33,7 +40,7 @@ for wallIndex = 1:numel(headings)
     pass.m4PlotName = fullfile(temporary,'profile.png');
     fprintf('\nWall %d of %d, heading %.0f degrees\n', ...
         wallIndex,numel(headings),pass.writingYaw);
-    rendered = renderWallPass(csvFile,pass);
+    rendered = delta.runWall(csvFile,pass);
     timeOffset = 0;
     if wallIndex > 1
         timeOffset = result.joints.time_s(end) + 1/config.fps;
@@ -43,8 +50,8 @@ for wallIndex = 1:numel(headings)
     rendered.joints.time_s = rendered.joints.time_s + timeOffset;
     rendered.diagnostics.time_s = rendered.diagnostics.time_s + timeOffset;
     result.frameCount = result.frameCount + rendered.frameCount;
-    result.joints = compressStationaryRuns([result.joints; rendered.joints]);
-    result.diagnostics = compressStationaryRuns([result.diagnostics; rendered.diagnostics]);
+    result.joints = delta.io.holdEndpoints([result.joints; rendered.joints]);
+    result.diagnostics = delta.io.holdEndpoints([result.diagnostics; rendered.diagnostics]);
     config.previousPanels{end+1} = rendered.panel;
     config.previousInk = [config.previousInk; rendered.ink; NaN(1,3)];
 end

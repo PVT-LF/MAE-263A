@@ -1,8 +1,8 @@
-function traj = readWallCsv(file, untimedSpeed)
+function traj = readPositionCsv(file, untimedSpeed)
 % Read pen-tip positions in paper coordinates. Positive Z lifts from the wall.
 data = readtable(file,'TextType','string');
 if ismember('time_s',data.Properties.VariableNames)
-    data = compressStationaryRuns(data);
+    data = delta.io.holdEndpoints(data);
 end
 columns = string(data.Properties.VariableNames);
 required = ["x_mm","y_mm","z_mm"];
