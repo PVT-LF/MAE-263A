@@ -37,6 +37,5 @@ Imported paths use the Cartesian acceleration planner. The planner retains timed
 | `+delta/+io/` | CSV parsing and stationary hold endpoints |
 | `+delta/runWall.m` | Sample one wall pass and record CSV configurations during generation |
 | `data/` | Position inputs |
-| `reference/` | Provided notes and sample outputs |
 
 The motion generator records stationary run endpoints as it samples the motion. Video frames and diagnostic derivatives are evaluated at the video frame rate. CSVs use nonuniform timestamps because stationary runs need only two rows. The configured limits are simulation values, and the stick model does not validate the physical bracket or contact forces.
