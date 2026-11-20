@@ -551,6 +551,8 @@ nTotal = ceil(totalTime*fps)+1;
 frameTimes = (0:nTotal-1)'/fps;
 
 jointData = zeros(nTotal,5);
+csvFrames = zeros(nTotal,1);
+csvCount = 0;
 
 m4VelAnalytic = zeros(nTotal,1);
 m4AccAnalytic = zeros(nTotal,1);
@@ -994,6 +996,17 @@ fprintf('\nRendering Delta Robot...\n');
         jointData(frame,:) = [ ...
             frameTimes(frame),q,yaw];
 
+        % Record CSV samples while generating motion. A third identical
+        % configuration replaces the previous hold endpoint.
+        if csvCount >= 2 && ...
+                isequal(jointData(frame,2:5),jointData(csvFrames(csvCount),2:5)) && ...
+                isequal(jointData(frame,2:5),jointData(csvFrames(csvCount-1),2:5))
+            csvFrames(csvCount) = frame;
+        else
+            csvCount = csvCount+1;
+            csvFrames(csvCount) = frame;
+        end
+
         m4VelAnalytic(frame) = yawRate;
         m4AccAnalytic(frame) = yawAccel;
 
@@ -1175,7 +1188,7 @@ assert(abs(jointData(end,5)-homeYaw)<1e-6, ...
     'Final M4 angle does not match Home.');
 
 jointTable = array2table( ...
-    jointData, ...
+    jointData(csvFrames(1:csvCount),:), ...
     'VariableNames',{ ...
     'time_s', ...
     'theta1_deg', ...
@@ -1183,7 +1196,7 @@ jointTable = array2table( ...
     'theta3_deg', ...
     'theta4_deg'});
 
-writetable(compressStationaryRuns(jointTable),angleCsvName);
+writetable(jointTable,angleCsvName);
 
 %% 30. CALCULATE JOINT VELOCITIES AND ACCELERATIONS
 
@@ -1227,9 +1240,9 @@ diagNames = { ...
     'alpha4_planned_deg_s2'};
 
 diagTable = array2table( ...
-    diagData,'VariableNames',diagNames);
+    diagData(csvFrames(1:csvCount),:),'VariableNames',diagNames);
 
-writetable(compressStationaryRuns(diagTable),diagCsvName);
+writetable(diagTable,diagCsvName);
 
 %% 32. SAVE M4 MOTION PROFILE IMAGE
 
@@ -1304,6 +1317,7 @@ fprintf('Sample interval: %.6f s\n',1/fps);
 fprintf('Final angles [M1 M2 M3 M4]: %.1f %.1f %.1f %.1f deg\n', ...
     jointData(end,2:5));
 
+result.frameCount = nTotal;
 result.joints = jointTable;
 result.diagnostics = diagTable;
 result.panel = panel;

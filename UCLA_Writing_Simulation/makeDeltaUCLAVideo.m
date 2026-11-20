@@ -14,6 +14,7 @@ mkdir(temporary);
 temporaryCleanup = onCleanup(@() rmdir(temporary,'s'));
 config.previousPanels = {};
 config.previousInk = zeros(0,3);
+result.frameCount = 0;
 result.joints = table();
 result.diagnostics = table();
 if config.renderVideo
@@ -41,16 +42,17 @@ for wallIndex = 1:numel(headings)
     end
     rendered.joints.time_s = rendered.joints.time_s + timeOffset;
     rendered.diagnostics.time_s = rendered.diagnostics.time_s + timeOffset;
-    result.joints = [result.joints; rendered.joints];
-    result.diagnostics = [result.diagnostics; rendered.diagnostics];
+    result.frameCount = result.frameCount + rendered.frameCount;
+    result.joints = compressStationaryRuns([result.joints; rendered.joints]);
+    result.diagnostics = compressStationaryRuns([result.diagnostics; rendered.diagnostics]);
     config.previousPanels{end+1} = rendered.panel;
     config.previousInk = [config.previousInk; rendered.ink; NaN(1,3)];
 end
 if config.renderVideo
     clear writerCleanup
 end
-writetable(compressStationaryRuns(result.joints),config.angleCsvName);
-writetable(compressStationaryRuns(result.diagnostics),config.diagCsvName);
+writetable(result.joints,config.angleCsvName);
+writetable(result.diagnostics,config.diagCsvName);
 
 fig = figure('Visible','off','Color','w');
 figureCleanup = onCleanup(@() delete(fig));
@@ -65,5 +67,5 @@ end
 xlabel('Time (s)');
 saveas(fig,config.m4PlotName);
 fprintf('Completed %d walls, %d frames, %.2f seconds.\n', ...
-    numel(headings),height(result.joints),height(result.joints)/config.fps);
+    numel(headings),result.frameCount,result.frameCount/config.fps);
 end
