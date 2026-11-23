@@ -176,6 +176,10 @@ searchLift = searchTraj.z_mm;
 
 % Candidate writing region parameters
 scales = config.scales;
+if strlength(csvFile) == 0 && ~strcmpi(strip(config.writingText,'both',' '),'UCLA')
+    validateattributes(config.customWritingScale,{'numeric'},{'scalar','real','finite','positive'});
+    scales = config.customWritingScale;
+end
 
 wallChoices = config.wallChoices;
 

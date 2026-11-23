@@ -1,13 +1,13 @@
 function paths = textStrokes(writingText,W,H,T,gap)
 % Return one polyline per continuous pen-down stroke.
 if ~(isstring(writingText) || (ischar(writingText) && isrow(writingText)))
-    error('Delta:InvalidWritingText','Writing text must be one line of 1–12 characters.');
+    error('Delta:InvalidWritingText','Writing text must be one line of 1–5 characters.');
 end
 writingText = upper(strip(string(writingText),'both',' '));
 if ~isscalar(writingText) || ismissing(writingText) || ...
-        strlength(writingText) < 1 || strlength(writingText) > 12 || ...
+        strlength(writingText) < 1 || strlength(writingText) > 5 || ...
         ~isempty(regexp(char(writingText),'[^A-Z0-9 ]','once'))
-    error('Delta:InvalidWritingText','Use 1–12 letters, digits, or spaces on a single line.');
+    error('Delta:InvalidWritingText','Use 1–5 letters, digits, or spaces on a single line.');
 end
 
 if writingText == "UCLA"
@@ -29,11 +29,6 @@ for k = 1:numel(letters)
     end
 end
 
-% Keep long labels within the nominal width of the four-letter demo.
-nominalWidth = 4*W + 3*gap;
-textWidth = numel(letters)*W + (numel(letters)-1)*gap;
-sizeFactor = min(1,nominalWidth/textWidth);
-paths = cellfun(@(stroke) stroke*sizeFactor,paths,'UniformOutput',false);
 end
 
 function paths = uclaOutlines(W,H,T,gap)

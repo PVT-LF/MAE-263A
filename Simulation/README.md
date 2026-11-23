@@ -17,12 +17,12 @@ Set `config.writingText` in `simulationConfig.m` or override it before running:
 
 ```matlab
 config = simulationConfig();
-config.writingText = "HELLO 2026";
+config.writingText = "HELLO";
 simulateWriting("", config);
 generatePathCsv("output/writing_positions.csv", config); % Optional CSV export
 ```
 
-Use 1–12 letters, digits, or spaces, counting spaces between words. Lowercase is drawn as uppercase. Custom text uses single-line strokes. The default `UCLA` keeps its original hollow outlines. Longer phrases shrink proportionally to fit the nominal width of the four-letter demo, then use the existing wall reachability checks.
+Use 1–5 letters, digits, or spaces, counting spaces between words. Lowercase is drawn as uppercase. Custom text uses single-line strokes. The default `UCLA` keeps its original hollow outlines. All 26 letters have their own stroke definitions. Adding characters preserves their size and spacing. Custom text uses the fixed `config.customWritingScale` on the wall, so the planner checks reach without automatically reducing the letter size.
 
 An explicit input CSV takes precedence over the configured text. The supplied UCLA CSV retains its original 1,939 samples. Generated paths retain moving samples and the endpoints of stationary holds.
 
