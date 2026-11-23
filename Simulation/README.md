@@ -22,7 +22,7 @@ simulateWriting("", config);
 generatePathCsv("output/writing_positions.csv", config); % Optional CSV export
 ```
 
-Use 1–5 letters, digits, or spaces, counting spaces between words. Lowercase is drawn as uppercase. Custom text uses hollow outlines. Adjust `config.p.thickness` to change the outline width. The default `UCLA` keeps its original hollow outlines. All 26 letters have their own stroke definitions. Adding characters preserves their size and spacing. Custom text uses the fixed `config.customWritingScale` on the wall, so the planner checks reach without automatically reducing the letter size.
+Use 1–5 letters, digits, or spaces, counting spaces between words. Lowercase is drawn as uppercase. Custom text uses hollow outlines. Rounded parts are defined by arcs and cubic Bézier curves, then sampled into pen positions. Adjust `config.p.thickness` to change the outline width. The default `UCLA` keeps its original hollow outlines. All 26 letters have their own stroke definitions. Adding characters preserves their size and spacing. Custom text uses the fixed `config.customWritingScale` on the wall, so the planner checks reach without automatically reducing the letter size.
 
 An explicit input CSV takes precedence over the configured text. The supplied UCLA CSV retains its original 1,939 samples. Generated paths retain moving samples and the endpoints of stationary holds.
 

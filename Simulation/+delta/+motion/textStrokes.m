@@ -25,7 +25,8 @@ for k = 1:numel(letters)
     % Inset the centerlines by half the thickness so the outline stays
     % within its original character cell.
     radius = T/2;
-    points = glyph(letters(k)).*[W-T H-T] + radius;
+    cellSize = [W-T H-T];
+    points = glyph(letters(k),cellSize).*cellSize + radius;
     breaks = [0; find(isnan(points(:,1))); size(points,1)+1];
     shape = polyshape;
     for j = 1:numel(breaks)-1
@@ -177,30 +178,34 @@ paths{5} = [
 ];
 end
 
-function points = glyph(letter)
+function points = glyph(letter,cellSize)
 % Coordinates span a unit-width, unit-height character cell.
 % A NaN row separates strokes that require a pen lift.
 switch letter
     case 'A'
         points = [0 0; .5 1; 1 0; NaN NaN; .23 .45; .77 .45];
     case 'B'
-        points = [0 0; 0 1; .65 1; .95 .86; .95 .65; .65 .51; 0 .51; .68 .51; 1 .38; 1 .15; .68 0; 0 0];
+        points = [0 0; 0 1; NaN NaN;
+            bezier([0 1; 1.15 1; 1.15 .52; 0 .52]); NaN NaN;
+            bezier([0 .52; 1.28 .52; 1.28 0; 0 0])];
     case 'C'
-        points = [1 .87; .78 1; .25 1; 0 .8; 0 .2; .25 0; .78 0; 1 .13];
+        points = oval([.5 .5],[.5 .5],48,312);
     case 'D'
-        points = [0 0; 0 1; .61 1; .88 .86; 1 .65; 1 .35; .88 .14; .61 0; 0 0];
+        points = [0 0; bezier([0 1; .69 1; 1 .88; 1 .5;
+            1 .12; .69 0; 0 0])];
     case 'E'
         points = [1 1; 0 1; 0 0; 1 0; NaN NaN; 0 .5; .78 .5];
     case 'F'
         points = [1 1; 0 1; 0 0; NaN NaN; 0 .5; .78 .5];
     case 'G'
-        points = [1 .87; .78 1; .25 1; 0 .8; 0 .2; .25 0; .78 0; 1 .2; 1 .47; .55 .47];
+        points = [oval([.5 .5],[.5 .5],48,330); .933 .48; .52 .48];
     case 'H'
         points = [0 0; 0 1; NaN NaN; 1 0; 1 1; NaN NaN; 0 .5; 1 .5];
     case 'I'
         points = [.1 1; .9 1; NaN NaN; .5 1; .5 0; NaN NaN; .1 0; .9 0];
     case 'J'
-        points = [.25 1; 1 1; NaN NaN; .8 1; .8 .19; .61 0; .2 0; 0 .18];
+        points = [.25 1; 1 1; NaN NaN; .8 1;
+            bezier([.8 .4; .8 .10; .66 0; .4 0; .14 0; 0 .10; 0 .28])];
     case 'K'
         points = [0 0; 0 1; NaN NaN; 1 1; 0 .45; 1 0];
     case 'L'
@@ -210,19 +215,25 @@ switch letter
     case 'N'
         points = [0 0; 0 1; 1 0; 1 1];
     case 'O'
-        points = [.24 0; 0 .22; 0 .78; .24 1; .76 1; 1 .78; 1 .22; .76 0; .24 0];
+        points = oval([.5 .5],[.5 .5],0,360);
     case 'P'
-        points = [0 0; 0 1; .72 1; 1 .83; 1 .65; .72 .48; 0 .48];
+        points = [0 0; bezier([0 1; .70 1; 1 1; 1 .74;
+            1 .48; .70 .48; 0 .48])];
     case 'Q'
-        points = [glyph('O'); NaN NaN; .57 .31; 1 0];
+        points = [glyph('O',cellSize); NaN NaN; .57 .31; 1 0];
     case 'R'
-        points = [glyph('P'); NaN NaN; .51 .48; 1 0];
+        points = [glyph('P',cellSize); NaN NaN; .51 .48; 1 0];
     case 'S'
-        points = [1 .88; .78 1; .24 1; 0 .82; .14 .63; .82 .4; 1 .22; .76 0; .22 0; 0 .12];
+        points = bezier([.97 .87; .78 .96; .66 1; .48 1;
+            .17 1; .03 .91; .03 .76; .03 .58; .48 .53; .73 .44;
+            .94 .36; .99 .28; .99 .20; .99 .06; .75 0; .52 0;
+            .29 0; .10 .06; 0 .16]);
     case 'T'
         points = [0 1; 1 1; NaN NaN; .5 1; .5 0];
     case 'U'
-        points = [0 1; 0 .22; .22 0; .78 0; 1 .22; 1 1];
+        % Use a semicircle in physical units when the letter cell is tall enough.
+        depth = min(cellSize(1)/(2*cellSize(2)),.8);
+        points = [0 1; oval([.5 depth],[.5 depth],180,360); 1 1];
     case 'V'
         points = [0 1; .5 0; 1 1];
     case 'W'
@@ -234,24 +245,54 @@ switch letter
     case 'Z'
         points = [0 1; 1 1; 0 0; 1 0];
     case '0'
-        points = [glyph('O'); NaN NaN; .12 .13; .88 .87];
+        points = [glyph('O',cellSize); NaN NaN; .1464 .1464; .8536 .8536];
     case '1'
         points = [.23 .73; .55 1; .55 0; NaN NaN; .19 0; .88 0];
     case '2'
-        points = [0 .79; .24 1; .75 1; 1 .79; .9 .61; 0 0; 1 0];
+        points = [bezier([0 .76; .06 .91; .23 1; .49 1;
+            .82 1; 1 .91; 1 .74; 1 .53; .37 .23; 0 0]); 1 0];
     case '3'
-        points = [0 .9; .23 1; .75 1; 1 .83; .91 .65; .65 .51; .38 .51; .65 .51; .96 .35; 1 .18; .75 0; .23 0; 0 .1];
+        points = bezier([0 .91; .24 1; .42 1; .62 1;
+            .84 1; .98 .90; .98 .76; .98 .61; .73 .51; .37 .51;
+            .73 .51; 1 .42; 1 .25; 1 .08; .79 0; .55 0;
+            .29 0; .09 .06; 0 .14]);
     case '4'
         points = [.74 0; .74 1; 0 .34; 1 .34];
     case '5'
-        points = [1 1; .07 1; .07 .53; .67 .53; 1 .36; 1 .2; .73 0; .21 0; 0 .12];
+        points = [1 1; .06 1; .06 .51;
+            bezier([.06 .51; .20 .56; .37 .58; .56 .58;
+            .87 .58; 1 .46; 1 .30; 1 .10; .78 0; .48 0;
+            .25 0; .09 .06; 0 .17])];
     case '6'
-        points = [.92 .9; .7 1; .25 1; 0 .75; 0 .21; .24 0; .77 0; 1 .19; 1 .33; .77 .52; .25 .52; 0 .42];
+        points = [bezier([.91 .88; .77 .97; .63 1; .48 1;
+            .17 1; 0 .78; 0 .26]);
+            oval([.5 .26],[.5 .26],180,540)];
     case '7'
         points = [0 1; 1 1; .28 0];
     case '8'
-        points = [.24 .5; 0 .68; 0 .84; .24 1; .76 1; 1 .84; 1 .68; .76 .5; .24 .5; 0 .32; 0 .16; .24 0; .76 0; 1 .16; 1 .32; .76 .5];
+        points = [oval([.5 .75],[.44 .25],0,360); NaN NaN;
+            oval([.5 .25],[.5 .25],0,360)];
     case '9'
-        points = [1 .58; .75 .48; .23 .48; 0 .67; 0 .81; .23 1; .76 1; 1 .79; 1 .25; .75 0; .3 0; .08 .1];
+        points = 1 - glyph('6',cellSize);
+end
+end
+
+function points = oval(center,radii,startAngle,endAngle)
+% Keep arc geometry defined by its center, radii and angle range.
+count = ceil(abs(endAngle-startAngle)/3)+1;
+angle = linspace(startAngle,endAngle,count).';
+points = center + [cosd(angle),sind(angle)].*radii;
+end
+
+function points = bezier(controls)
+% Sample each cubic for the polygon offset and the trajectory planner.
+% Adjacent cubics share an endpoint. Save that point once.
+t = linspace(0,1,33).';
+u = 1-t;
+weights = [u.^3, 3*u.^2.*t, 3*u.*t.^2, t.^3];
+points = controls(1,:);
+for start = 1:3:size(controls,1)-3
+    segment = weights*controls(start:start+3,:);
+    points = [points; segment(2:end,:)];
 end
 end
