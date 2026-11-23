@@ -15,20 +15,30 @@ if writingText == "UCLA"
     return;
 end
 
+assert(T < min(W,H)/2,'Stroke thickness must be less than half the letter width and height.');
 letters = char(writingText);
 paths = {};
 for k = 1:numel(letters)
     if letters(k) == ' '
         continue;
     end
-    points = glyph(letters(k));
+    % Inset the centerlines by half the thickness so the outline stays
+    % within its original character cell.
+    radius = T/2;
+    points = glyph(letters(k)).*[W-T H-T] + radius;
     breaks = [0; find(isnan(points(:,1))); size(points,1)+1];
+    shape = polyshape;
     for j = 1:numel(breaks)-1
         stroke = points(breaks(j)+1:breaks(j+1)-1,:);
-        paths{end+1,1} = stroke.*[W H] + [(k-1)*(W+gap) 0];
+        shape = union(shape,polybuffer(stroke,'lines',radius));
+    end
+
+    % Trace each outer boundary and each enclosed hole as its own contour.
+    for j = 1:shape.NumRegions + shape.NumHoles
+        [x,y] = boundary(shape,j);
+        paths{end+1,1} = [x,y] + [(k-1)*(W+gap) 0];
     end
 end
-
 end
 
 function paths = uclaOutlines(W,H,T,gap)
