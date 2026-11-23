@@ -55,6 +55,9 @@ config.angleCsvName = fullfile(outputFolder,'joint_angles.csv');
 config.diagCsvName = fullfile(outputFolder,'joint_diagnostics.csv');
 config.m4PlotName = fullfile(outputFolder,'wrist_motion.png');
 
+% Built-in writing path. Use up to 12 letters, digits, or spaces.
+config.writingText = "UCLA";
+
 % Built-in trajectory planner.
 % Letter geometry
 config.p.width = 60;

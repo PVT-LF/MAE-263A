@@ -11,14 +11,20 @@ The default sequence rotates the pen about world Z at the central home pose, wri
 
 Edit `simulationConfig.m` for robot dimensions, pen offset, initial yaw, wall search candidates, joint speed and acceleration limits, video settings, and output paths. Outputs go to `output/wall_writing.mp4`, `output/joint_angles.csv`, `output/joint_diagnostics.csv`, and `output/wrist_motion.png`.
 
-## Generate position data
+## Choose the writing text
+
+Set `config.writingText` in `simulationConfig.m` or override it before running:
 
 ```matlab
 config = simulationConfig();
-generatePathCsv("data/ucla_positions.csv", config);
+config.writingText = "HELLO 2026";
+simulateWriting("", config);
+generatePathCsv("output/writing_positions.csv", config); % Optional CSV export
 ```
 
-The generator writes the full acceleration-limited UCLA path. The supplied position CSV retains the original 1,939 moving samples. Repeated stationary configurations keep their first and last timestamp. All moving samples and the elapsed time of stationary holds are preserved.
+Use 1–12 letters, digits, or spaces, counting spaces between words. Lowercase is drawn as uppercase. Custom text uses single-line strokes. The default `UCLA` keeps its original hollow outlines. Longer phrases shrink proportionally to fit the nominal width of the four-letter demo, then use the existing wall reachability checks.
+
+An explicit input CSV takes precedence over the configured text. The supplied UCLA CSV retains its original 1,939 samples. Generated paths retain moving samples and the endpoints of stationary holds.
 
 A custom CSV must contain `x_mm, y_mm, z_mm` and a nonzero drawing stroke. These are paper coordinates, with X across the page, Y up, and Z away from the paper. Optional columns are `time_s, penDown, contourId`. Timestamps must increase. The simulator rotates and places the paper coordinates onto the selected flat wall, scales XY to fit the reachable area, and keeps lift distance in millimeters. The pen has a fixed downward mounting offset and points horizontally toward the wall.
 

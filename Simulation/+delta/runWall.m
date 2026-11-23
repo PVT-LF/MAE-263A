@@ -89,7 +89,7 @@ fprintf('\nRendering Delta Robot...\n');
                 yaw = plan.writingYaw;
 
             case 5
-                % PHASE 5: Write UCLA
+                % PHASE 5: Write the selected path
 
                 tLocal = min(max(tau,0),plan.writeTime);
 
@@ -307,7 +307,7 @@ fprintf('\nRendering Delta Robot...\n');
                 'ZData',NaN);
         end
 
-        %% 26. UPDATE WRITTEN UCLA INK
+        %% 26. UPDATE WRITTEN INK
 
         if inkIndex>0
 
