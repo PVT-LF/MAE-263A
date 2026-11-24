@@ -17,12 +17,14 @@ Set `config.writingText` in `simulationConfig.m` or override it before running:
 
 ```matlab
 config = simulationConfig();
-config.writingText = "HELLO";
+config.writingYaws = [0 90];
+config.writingText = ["HELLO" "WORLD"];
 simulateWriting("", config);
-generatePathCsv("output/writing_positions.csv", config); % Optional CSV export
+generatePathCsv("output/hello_positions.csv", config, 1);
+generatePathCsv("output/world_positions.csv", config, 2);
 ```
 
-Use 1–5 letters, digits, or spaces, counting spaces between words. Lowercase is drawn as uppercase. Custom text uses hollow outlines. Rounded parts are defined by arcs and cubic Bézier curves, then sampled into pen positions. Adjust `config.p.thickness` to change the outline width. The default `UCLA` keeps its original hollow outlines. All 26 letters have their own stroke definitions. Adding characters preserves their size and spacing. Custom text uses the fixed `config.customWritingScale` on the wall, so the planner checks reach without automatically reducing the letter size.
+Use one string to repeat on every selected wall, or one string per wall in visit order. The optional third argument to `generatePathCsv` selects a wall by its position in `writingYaws` and defaults to the first wall. Use 1–5 letters, digits, or spaces, counting spaces between words. Lowercase is drawn as uppercase. Custom text uses hollow outlines. Rounded parts are defined by arcs and cubic Bézier curves, then sampled into pen positions. Adjust `config.p.thickness` to change the outline width. The default `UCLA` keeps its original hollow outlines. All 26 letters have their own stroke definitions. Adding characters preserves their size and spacing. Custom text uses the fixed `config.customWritingScale` on the wall, so the planner checks reach without automatically reducing the letter size.
 
 An explicit input CSV takes precedence over the configured text. The supplied UCLA CSV retains its original 1,939 samples. Generated paths retain moving samples and the endpoints of stationary holds.
 
@@ -45,3 +47,5 @@ Imported paths use the Cartesian acceleration planner. The planner retains timed
 | `data/` | Position inputs |
 
 The motion generator records stationary run endpoints as it samples the motion. Video frames and diagnostic derivatives are evaluated at the video frame rate. CSVs use nonuniform timestamps because stationary runs need only two rows. The configured limits are simulation values, and the stick model does not validate the physical bracket or contact forces.
+
+If the configured initial heading matches the first wall, the simulator starts with the pen facing the opposite direction to show the initial wrist rotation. Later walls can match the shared home heading and use a zero-duration wrist turn.
