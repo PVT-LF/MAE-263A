@@ -4,6 +4,47 @@ arguments
     csvFile (1,1) string = ""
     config (1,1) struct = simulationConfig()
 end
+% Visit selected walls in the supplied order.
+headings = config.writingYaws;
+validateattributes(headings,{'numeric'},{'vector','nonempty','real','finite'});
+assert(all(ismember(headings,[0 90 180 -90])),'Use wall headings 0, 90, 180, or -90.');
+assert(numel(unique(headings))==numel(headings),'Select each wall once.');
+
+texts = repmat("",size(headings));
+if strlength(csvFile) == 0
+    assert(isstring(config.writingText) || (ischar(config.writingText) && isrow(config.writingText)), ...
+        'writingText must be a string or a list of strings.');
+    configured = string(config.writingText);
+    assert(isvector(configured) && (isscalar(configured) || numel(configured)==numel(headings)), ...
+        'Use one writingText for all walls or one string per selected wall.');
+    if isscalar(configured)
+        configured = repmat(configured,size(headings));
+    end
+    texts = reshape(configured,size(headings));
+    for wallIndex = 1:numel(headings)
+        delta.motion.textStrokes(texts(wallIndex),config.p.width,config.p.height, ...
+            config.p.thickness,config.p.gap);
+    end
+end
+
+% A shared home heading makes successive passes join without a jump.
+if ~isfield(config,'initialYaw')
+    config.initialYaw = headings(1)+config.homeYawOffset;
+end
+validateattributes(config.initialYaw,{'numeric'},{'scalar','real','finite'});
+if config.initialYaw < -180 || config.initialYaw > 180
+    config.initialYaw = mod(config.initialYaw+180,360)-180;
+end
+if config.initialYaw == -180
+    config.initialYaw = 180;
+end
+if config.initialYaw == headings(1)
+    config.initialYaw = mod(headings(1)+360,360)-180;
+    if config.initialYaw == -180
+        config.initialYaw = 180;
+    end
+end
+
 outputs = {config.videoName,config.angleCsvName,config.diagCsvName,config.m4PlotName};
 for outputIndex = 1:numel(outputs)
     folder = fileparts(outputs{outputIndex});
@@ -11,16 +52,16 @@ for outputIndex = 1:numel(outputs)
         mkdir(folder);
     end
 end
-headings = config.writingYaws;
-validateattributes(headings,{'numeric'},{'vector','nonempty','real','finite'});
-assert(all(ismember(headings,[0 90 180 -90])),'Use cardinal wall headings.');
-assert(numel(unique(headings))==numel(headings),'Select each wall once.');
 
 temporary = tempname;
 mkdir(temporary);
 temporaryCleanup = onCleanup(@() rmdir(temporary,'s'));
 config.previousPanels = {};
 config.previousInk = zeros(0,3);
+result.writingYaws = headings;
+result.writingText = texts;
+result.initialYaw = config.initialYaw;
+result.wallEndTimes = zeros(size(headings));
 result.frameCount = 0;
 result.joints = table();
 result.diagnostics = table();
@@ -35,6 +76,7 @@ end
 for wallIndex = 1:numel(headings)
     pass = config;
     pass.writingYaw = headings(wallIndex);
+    pass.writingText = texts(wallIndex);
     pass.angleCsvName = fullfile(temporary,'joints.csv');
     pass.diagCsvName = fullfile(temporary,'diagnostics.csv');
     pass.m4PlotName = fullfile(temporary,'profile.png');
@@ -49,6 +91,7 @@ for wallIndex = 1:numel(headings)
     end
     rendered.joints.time_s = rendered.joints.time_s + timeOffset;
     rendered.diagnostics.time_s = rendered.diagnostics.time_s + timeOffset;
+    result.wallEndTimes(wallIndex) = rendered.joints.time_s(end);
     result.frameCount = result.frameCount + rendered.frameCount;
     result.joints = delta.io.holdEndpoints([result.joints; rendered.joints]);
     result.diagnostics = delta.io.holdEndpoints([result.diagnostics; rendered.diagnostics]);
