@@ -59,7 +59,7 @@ MX28_GOAL_POSITION        = 116;
 PROTOCOL_VERSION          = 2.0;            % See which protocol version is used in the Dynamixel
 
 % Default setting
-MX28_ID                   = [1 2 3 4];  % Dynamixel ID: 1 2 3 4 5 6 %put ids for motorts 1 2 3 4 got rid of 5 and 6
+
 BAUDRATE                  = 57600;
 
 
