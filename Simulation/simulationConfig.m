@@ -13,9 +13,15 @@ config.pivotDrop = 20;
 % Joint constraints and home pose (degrees).
 config.angleLimit = 85;
 config.homeQ = [30 30 30];
-config.initialYaw = 180; % World-Z pen heading before the initial demonstration.
+% World-Z pen heading at the shared home pose. If this matches the first
+% selected wall, start opposite that wall to demonstrate the wrist rotation.
+config.initialYaw = 180;
 config.homeYawOffset = 180; % From the selected wall heading to the home orientation.
-config.writingYaws = [0 90]; % Draw the same CSV on these two flat walls.
+% Select 1–4 distinct walls, in the order the robot should visit them.
+% 0 = +X, 90 = +Y, 180 = -X, -90 = -Y, in world coordinates.
+% Examples: [0 180] visits opposite walls; [0 90 180 -90] visits all four.
+% Repeated headings and headings outside this list are rejected.
+config.writingYaws = [0 90];
 config.writingYaw = 0; % 0 toward +X, 90 toward +Y, 180 toward -X, -90 toward -Y.
 config.qMaxSpeed = [45 45 45];
 config.qMaxAccel = [90 90 90];
@@ -54,6 +60,13 @@ config.videoName = fullfile(outputFolder,'wall_writing.mp4');
 config.angleCsvName = fullfile(outputFolder,'joint_angles.csv');
 config.diagCsvName = fullfile(outputFolder,'joint_diagnostics.csv');
 config.m4PlotName = fullfile(outputFolder,'wrist_motion.png');
+
+% Built-in writing path. Use up to 5 letters, digits, or spaces.
+% One string repeats on all selected walls. A string array assigns one
+% word per wall in writingYaws order, for example ["HELLO" "WORLD"].
+% Each word allows 1–5 letters, digits, or spaces. CSV input takes precedence.
+config.writingText = "UCLA";
+config.customWritingScale = 0.35; % Fixed wall scale for custom lettering.
 
 % Built-in trajectory planner.
 % Letter geometry

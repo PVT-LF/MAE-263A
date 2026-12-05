@@ -121,7 +121,7 @@ fprintf('M4 = %.2f deg\n',homeYaw);
 fprintf('Platform center: (%.3f, %.3f, %.3f) mm\n', ...
     homeCenter);
 
-%% 3. ACCELERATION-LIMITED UCLA PATH SETTINGS
+%% 3. ACCELERATION-LIMITED WRITING SETTINGS
 
 p = config.p;
 
@@ -163,7 +163,7 @@ m4PlotName = config.m4PlotName;
 p.scale = 1;
 
 if strlength(csvFile) == 0
-    searchTraj = delta.motion.generateUclaPath(p);
+    searchTraj = delta.motion.generateWritingPath(p,config.writingText);
 else
     searchTraj = delta.io.readPositionCsv(csvFile,p.travelSpeed);
 end
@@ -176,6 +176,10 @@ searchLift = searchTraj.z_mm;
 
 % Candidate writing region parameters
 scales = config.scales;
+if strlength(csvFile) == 0 && ~strcmpi(strip(config.writingText,'both',' '),'UCLA')
+    validateattributes(config.customWritingScale,{'numeric'},{'scalar','real','finite','positive'});
+    scales = config.customWritingScale;
+end
 
 wallChoices = config.wallChoices;
 
@@ -214,7 +218,7 @@ for scaleTry = scales
 
         for heightTry = heightChoices
 
-            % Transform original UCLA points to world XYZ.
+            % Transform paper coordinates to world XYZ.
             tipTry = delta.kinematics.paperToWorld(scaleTry*(searchXY(:,1)-uMid0), ...
                 scaleTry*(searchXY(:,2)-vMid0),searchLift, ...
                 wallTry,heightTry,wallNormal,paperRight);
@@ -263,7 +267,7 @@ for scaleTry = scales
                 % path before accepting a placement near a joint limit.
                 p.scale = scaleTry;
                 if strlength(csvFile) == 0
-                    candidate = delta.motion.generateUclaPath(p);
+                    candidate = delta.motion.generateWritingPath(p,config.writingText);
                 else
                     candidate = searchTraj;
                     candidate.x_mm = scaleTry*candidate.x_mm;
@@ -456,8 +460,6 @@ end
 %% 10. BUILD ALL MOTION PHASES
 
 % M4: rest-to-rest trapezoidal rotation
-assert(abs(homeYaw-writingYaw)>1e-8, ...
-    'Choose different initialYaw and writingYaw values to demonstrate M4.');
 m4Profile = delta.motion.trapezoidProfile( ...
     abs(homeYaw-writingYaw), ...
     m4MaxSpeed,m4MaxAccel);

@@ -1,9 +1,9 @@
 
-function traj = generateUclaPath(p)
+function traj = generateWritingPath(p,writingText)
 % ============================================================
-% GENERATEUCLAPATH - ACCELERATION-LIMITED VERSION
+% ACCELERATION-LIMITED WRITING PATH
 %
-% UCLA hollow bold outline writing path.
+% Plan motion through the strokes of the configured text.
 %
 % Motion planning:
 %   - Trapezoidal / triangular velocity profiles
@@ -27,6 +27,10 @@ function traj = generateUclaPath(p)
 
 if nargin < 1
     p = struct();
+end
+
+if nargin < 2
+    writingText = "UCLA";
 end
 
 %% 1. READ GEOMETRY PARAMETERS
@@ -100,145 +104,9 @@ assert(isnumeric(cornerAngleDeg) && ...
        cornerAngleDeg < 180, ...
        'cornerAngleDeg must be between 0 and 180.');
 
-% Original geometry constraints
-assert(H >= W/2, ...
-    'Height must be at least half of width.');
+%% 4. BUILD LETTER STROKES
 
-assert(T < min(W/2,H/2), ...
-    'Stroke thickness is too large.');
-
-%% 4. GENERATE ORIGINAL LETTER OUTLINES
-
-paths = cell(5,1);
-
-% ------------------------------------------------------------
-% U: outer and inner rounded boundaries
-% ------------------------------------------------------------
-
-R = W/2;
-
-aOuter = linspace(pi,2*pi,120)';
-aInner = linspace(0,-pi,120)';
-
-outerU = [ ...
-    R+R*cos(aOuter), ...
-    R+R*sin(aOuter)];
-
-innerU = [ ...
-    R+(R-T)*cos(aInner), ...
-    R+(R-T)*sin(aInner)];
-
-paths{1} = [
-    0,   H;
-    0,   R;
-    outerU;
-    W,   H;
-    W-T, H;
-    W-T, R;
-    innerU;
-    T,   H;
-    0,   H
-];
-
-% ------------------------------------------------------------
-% C: outer and inner elliptical boundaries
-% ------------------------------------------------------------
-
-x0 = W+gap;
-
-cx = x0+W/2;
-cy = H/2;
-
-a = linspace(pi/4,7*pi/4,220)';
-
-outerC = [ ...
-    cx+(W/2)*cos(a), ...
-    cy+(H/2)*sin(a)];
-
-innerC = [ ...
-    cx+(W/2-T)*cos(flipud(a)), ...
-    cy+(H/2-T)*sin(flipud(a))];
-
-paths{2} = [ ...
-    outerC;
-    innerC;
-    outerC(1,:)
-];
-
-% ------------------------------------------------------------
-% L: block letter outline
-% ------------------------------------------------------------
-
-x0 = 2*(W+gap);
-
-paths{3} = [
-    x0,     0;
-    x0,     H;
-    x0+T,   H;
-    x0+T,   T;
-    x0+W,   T;
-    x0+W,   0;
-    x0,     0
-];
-
-% ------------------------------------------------------------
-% A: outer and inner contours
-% Original thickness and clearance rules preserved
-% ------------------------------------------------------------
-
-x0 = 3*(W+gap);
-
-xTopLeft = 22*W/60;
-xTopRight = W-xTopLeft;
-
-s = xTopLeft/H;
-
-offset = T*sqrt(1+s^2);
-
-yBarBottom = 23*H/90;
-yHoleBottom = yBarBottom+T;
-
-xLegBottom = offset;
-xLegAtBar = offset+s*yBarBottom;
-
-yHoleTop = (W/2-offset)/s;
-
-topClearance = H-yHoleTop;
-minClearance = 0.6*T;
-
-assert(topClearance >= minClearance, ...
-    ['A letter error: Top clearance is ', ...
-     'less than 0.6 times stroke thickness.']);
-
-assert(yHoleTop > yHoleBottom, ...
-    'Thickness is too large for the A hole.');
-
-assert(xLegAtBar < W/2, ...
-    'Thickness is too large for A legs.');
-
-xHoleLeft = offset+s*yHoleBottom;
-xHoleRight = W-xHoleLeft;
-
-% Outer contour
-paths{4} = [
-    x0,                  0;
-    x0+xTopLeft,         H;
-    x0+xTopRight,        H;
-    x0+W,                0;
-    x0+W-xLegBottom,     0;
-    x0+W-xLegAtBar,      yBarBottom;
-    x0+xLegAtBar,        yBarBottom;
-    x0+xLegBottom,       0;
-    x0,                  0
-];
-
-% Inner triangular hole
-paths{5} = [
-    x0+W/2,             yHoleTop;
-    x0+xHoleLeft,       yHoleBottom;
-    x0+xHoleRight,      yHoleBottom;
-    x0+W/2,             yHoleTop
-];
+paths = delta.motion.textStrokes(writingText,W,H,T,gap);
 
 %% 5. SCALE GEOMETRY BEFORE TRAJECTORY PLANNING
 
